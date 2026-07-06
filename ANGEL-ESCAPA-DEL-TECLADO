@@ -1,0 +1,234 @@
+--https://discord.gg/BfJhwah9t discord 
+local Jugador = game.Players.LocalPlayer
+local Corriendo = true
+
+-- ==========================================
+-- SCRIPT DE PROTECCIÓN (ANTI-BAN / CAMUFLAJE)
+-- ==========================================
+local clonarMetatable = getrawmetatable or function() return {} end
+local setprotect = setreadonly or make_writeable or function() end
+
+pcall(function()
+    local mt = clonarMetatable(game)
+    if mt and setprotect then
+        setprotect(mt, false)
+        local viejoNamecall = mt.__namecall
+        mt.__namecall = newcclosure(function(self, ...)
+            local metodo = getnamecallmethod()
+            if metodo == "Kick" or metodo == "Crash" then
+                return wait(999999)
+            end
+            return viejoNamecall(self, ...)
+        end)
+        setprotect(mt, true)
+    end
+end)
+
+-- ==========================================
+-- CONTENEDOR PRINCIPAL DE LA INTERFAZ
+-- ==========================================
+local Pantalla = Instance.new("ScreenGui")
+Pantalla.Name = "EscapeKeyboardHub"
+Pantalla.ResetOnSpawn = false
+Pantalla.Parent = Jugador:WaitForChild("PlayerGui")
+
+-- ==========================================
+-- BOTÓN FLOTANTE NEÓN CIRCULAR
+-- ==========================================
+local BotonFlotante = Instance.new("TextButton")
+BotonFlotante.Name = "BotonFlotante"
+BotonFlotante.Size = UDim2.new(0, 50, 0, 50)
+BotonFlotante.Position = UDim2.new(0.05, 0, 0.4, 0)
+BotonFlotante.BackgroundColor3 = Color3.fromRGB(0, 255, 150) -- Verde Neón
+BotonFlotante.Text = "⌨️"
+BotonFlotante.TextSize = 24
+BotonFlotante.Font = Enum.Font.GothamBold
+BotonFlotante.TextColor3 = Color3.fromRGB(0, 0, 0)
+BotonFlotante.Parent = Pantalla
+
+local CornerFlotante = Instance.new("UICorner")
+CornerFlotante.CornerRadius = UDim.new(1, 0)
+CornerFlotante.Parent = BotonFlotante
+
+-- ==========================================
+-- PANEL PRINCIPAL (ARRASTRABLE CON EL DEDO)
+-- ==========================================
+local MenuPrincipal = Instance.new("Frame")
+MenuPrincipal.Name = "MenuPrincipal"
+MenuPrincipal.Size = UDim2.new(0, 260, 0, 280)
+MenuPrincipal.Position = UDim2.new(0.5, -130, 0.3, 0)
+MenuPrincipal.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+MenuPrincipal.Visible = false
+MenuPrincipal.Parent = Pantalla
+
+local CornerMenu = Instance.new("UICorner")
+CornerMenu.CornerRadius = UDim.new(0, 12)
+CornerMenu.Parent = MenuPrincipal
+
+-- Barra de Título (Sirve para arrastrar el panel)
+local Titulo = Instance.new("TextLabel")
+Titulo.Size = UDim2.new(1, 0, 0, 40)
+Titulo.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+Titulo.Text = "⌨️ ESCAPE FARM (MUNDO 2 y 3)"
+Titulo.TextColor3 = Color3.fromRGB(0, 255, 150)
+Titulo.Font = Enum.Font.GothamBold
+Titulo.TextSize = 14
+Titulo.Parent = MenuPrincipal
+
+local CornerTitulo = Instance.new("UICorner")
+CornerTitulo.CornerRadius = UDim.new(0, 12)
+CornerTitulo.Parent = Titulo
+
+-- Lógica para arrastrar el panel en el celular
+local UserInputService = game:GetService("UserInputService")
+local arrastrando, cambioPosicion, posicionInicial, inicioArrastre
+
+local function actualizarPosicion(input)
+    local delta = input.Position - inicioArrastre
+    MenuPrincipal.Position = UDim2.new(posicionInicial.X.Scale, posicionInicial.X.Offset + delta.X, posicionInicial.Y.Scale, posicionInicial.Y.Offset + delta.Y)
+end
+
+Titulo.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        arrastrando = true
+        inicioArrastre = input.Position
+        posicionInicial = MenuPrincipal.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then arrastrando = false end
+        end)
+    end
+end)
+
+Titulo.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        cambioPosicion = input
+    end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+    if input == cambioPosicion and arrastrando then actualizarPosicion(input) end
+end)
+
+BotonFlotante.MouseButton1Click:Connect(function()
+    MenuPrincipal.Visible = not MenuPrincipal.Visible
+end)
+
+-- ==========================================
+-- LÓGICA DE AUTO-FARM (WINS DE MUNDO 2 Y 3)
+-- ==========================================
+local Mundo2Activo = false
+local Mundo3Activo = false
+
+-- Función auxiliar para mover el avatar a una coordenada de forma segura
+local function teletransportarA(cframeDestino)
+    local personaje = Jugador.Character
+    local rootPart = personaje and personaje:FindFirstChild("HumanoidRootPart")
+    if rootPart then
+        rootPart.CFrame = cframeDestino
+    end
+end
+
+-- BOTÓN MUNDO 2
+local BotonMundo2 = Instance.new("TextButton")
+BotonMundo2.Size = UDim2.new(1, -20, 0, 45)
+BotonMundo2.Position = UDim2.new(0, 10, 0, 60)
+BotonMundo2.BackgroundColor3 = Color3.fromRGB(128, 0, 255)
+BotonMundo2.Text = "Auto-Win Mundo 2: APAGADO"
+BotonMundo2.TextColor3 = Color3.fromRGB(255, 255, 255)
+BotonMundo2.Font = Enum.Font.GothamBold
+BotonMundo2.TextSize = 13
+BotonMundo2.Parent = MenuPrincipal
+
+BotonMundo2.MouseButton1Click:Connect(function()
+    Mundo2Activo = not Mundo2Activo
+    Mundo3Activo = false -- Apaga el otro mundo por seguridad
+    
+    if Mundo2Activo then
+        BotonMundo2.Text = "Farm Mundo 2: ACTIVADO 🔥"
+        BotonMundo2.BackgroundColor3 = Color3.fromRGB(0, 200, 100)
+    else
+        BotonMundo2.Text = "Auto-Win Mundo 2: APAGADO"
+        BotonMundo2.BackgroundColor3 = Color3.fromRGB(128, 0, 255)
+    end
+end)
+
+-- BOTÓN MUNDO 3
+local BotonMundo3 = Instance.new("TextButton")
+BotonMundo3.Size = UDim2.new(1, -20, 0, 45)
+BotonMundo3.Position = UDim2.new(0, 10, 0, 120)
+BotonMundo3.BackgroundColor3 = Color3.fromRGB(128, 0, 255)
+BotonMundo3.Text = "Auto-Win Mundo 3: APAGADO"
+BotonMundo3.TextColor3 = Color3.fromRGB(255, 255, 255)
+BotonMundo3.Font = Enum.Font.GothamBold
+BotonMundo3.TextSize = 13
+BotonMundo3.Parent = MenuPrincipal
+
+BotonMundo3.MouseButton1Click:Connect(function()
+    Mundo3Activo = not Mundo3Activo
+    Mundo2Activo = false -- Apaga el otro mundo por seguridad
+    
+    if Mundo3Activo then
+        BotonMundo3.Text = "Farm Mundo 3: ACTIVADO 🔥"
+        BotonMundo3.BackgroundColor3 = Color3.fromRGB(0, 200, 100)
+    else
+        BotonMundo3.Text = "Auto-Win Mundo 3: APAGADO"
+        BotonMundo3.BackgroundColor3 = Color3.fromRGB(128, 0, 255)
+    end
+end)
+
+-- BUCLE EN SEGUNDO PLANO PARA DETECTAR LA META Y RECLAMAR LAS WINS
+task.spawn(function()
+    while Corriendo do
+        if Mundo2Activo then
+            pcall(function()
+                -- Busca la colisión de meta o trofeo final del Mundo 2
+                local MetaMundo2 = workspace:FindFirstChild("World2") or workspace:FindFirstChild("Mundo2")
+                -- Nota técnica: Si el mapa usa pads de victoria, busca el último arco
+                local Fin = MetaMundo2 and (MetaMundo2:FindFirstChild("End") or MetaMundo2:FindFirstChild("WinPart") or MetaMundo2:FindFirstChild("Finish"))
+                
+                if Fin then
+                    teletransportarA(Fin.CFrame + Vector3.new(0, 3, 0))
+                else
+                    -- Alternativa: Buscar directamente en carpetas generales de Wins si los nombres varían
+                    for _, v in pairs(workspace:GetDescendants()) do
+                        if (v.Name == "WinPart" or v.Name == "VictoryPart") and v:IsA("BasePart") then
+                            teletransportarA(v.CFrame + Vector3.new(0, 3, 0))
+                            break
+                        end
+                    end
+                end
+            end)
+        elseif Mundo3Activo then
+            pcall(function()
+                -- Busca la colisión de meta o trofeo final del Mundo 3
+                local MetaMundo3 = workspace:FindFirstChild("World3") or workspace:FindFirstChild("Mundo3")
+                local Fin = MetaMundo3 and (MetaMundo3:FindFirstChild("End") or MetaMundo3:FindFirstChild("WinPart") or MetaMundo3:FindFirstChild("Finish"))
+                
+                if Fin then
+                    teletransportarA(Fin.CFrame + Vector3.new(0, 3, 0))
+                end
+            end)
+        end
+        task.wait(0.3) -- Espera un instante rápido entre victorias para evitar errores de carga
+    end
+end)
+
+-- ==========================================
+-- BOTÓN DE DESTRUCCIÓN TOTAL
+-- ==========================================
+local BotonDestruir = Instance.new("TextButton")
+BotonDestruir.Size = UDim2.new(1, -20, 0, 40)
+BotonDestruir.Position = UDim2.new(0, 10, 0, 220)
+BotonDestruir.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+BotonDestruir.Text = "Apagar todo el Script"
+BotonDestruir.TextColor3 = Color3.fromRGB(255, 255, 255)
+BotonDestruir.Font = Enum.Font.GothamBold
+BotonDestruir.TextSize = 13
+BotonDestruir.Parent = MenuPrincipal
+
+BotonDestruir.MouseButton1Click:Connect(function()
+    Corriendo = false
+    Mundo2Activo = false
+    Mundo3Activo = false
+    Pantalla:Destroy()
+end)
